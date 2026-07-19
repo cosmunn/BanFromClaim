@@ -26,25 +26,20 @@ public class GriefDefenderHook implements RegionHook {
 
 	@Override
 	public boolean isInsideRegion(Player player) {
-		final Location loc = player.getLocation();
-		final Vector3i vector = Vector3i.from(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaimManager(loc.getWorld().getUID()).getClaimAt(vector);
-		return !claim.isWilderness();
+		final Claim claim = claimAt(player.getLocation());
+		return claim != null && !claim.isWilderness();
 	}
 
 	@Override
 	public boolean isInsideRegion(Player player, String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
-		return claim.contains(player.getLocation().getBlockX(), player.getLocation().getBlockY(), player.getLocation().getBlockZ());
+		final Claim claim = claimById(regionID);
+		return claim != null && claim.contains(player.getLocation().getBlockX(), player.getLocation().getBlockY(), player.getLocation().getBlockZ());
 	}
 
 	@Override
 	public boolean isManager(OfflinePlayer player, String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
-		return claim.getUserTrusts(TrustTypes.MANAGER).contains(player.getUniqueId());
+		final Claim claim = claimById(regionID);
+		return claim != null && claim.getUserTrusts(TrustTypes.MANAGER).contains(player.getUniqueId());
 	}
 
 	@Override
@@ -54,9 +49,7 @@ public class GriefDefenderHook implements RegionHook {
 
 	@Override
 	public String getRegionID(Location location) {
-		final Vector3i vector = Vector3i.from(location.getBlockX(), location.getBlockY(), location.getBlockZ());
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaimManager(location.getWorld().getUID()).getClaimAt(vector);
+		final Claim claim = claimAt(location);
 		if (claim == null || claim.isWilderness()) return null;
 		return claim.getUniqueId().toString();
 	}
@@ -68,65 +61,70 @@ public class GriefDefenderHook implements RegionHook {
 
 	@Override
 	public Object getRegion(Location location) {
-		final Vector3i vector = Vector3i.from(location.getBlockX(), location.getBlockY(), location.getBlockZ());
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaimManager(location.getWorld().getUID()).getClaimAt(vector);
-		return !claim.isWilderness() ? claim : null;
+		final Claim claim = claimAt(location);
+		return claim != null && !claim.isWilderness() ? claim : null;
 	}
 
 	@Override
 	public Location getGreaterBoundaryCorner(String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
+		final Claim claim = claimById(regionID);
+		if (claim == null) return null;
 		return new Location(Bukkit.getWorld(claim.getWorldUniqueId()), claim.getGreaterBoundaryCorner().getX(), 64D, claim.getGreaterBoundaryCorner().getZ());
 	}
 
 	@Override
 	public Location getLesserBoundaryCorner(String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
+		final Claim claim = claimById(regionID);
+		if (claim == null) return null;
 		return new Location(Bukkit.getWorld(claim.getWorldUniqueId()), claim.getLesserBoundaryCorner().getX(), 64D, claim.getLesserBoundaryCorner().getZ());
 	}
 
 	@Override
 	public int sizeRadius(String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
-		return Math.max(claim.getLength(), claim.getWidth());
+		final Claim claim = claimById(regionID);
+		return claim != null ? Math.max(claim.getLength(), claim.getWidth()) : 0;
 	}
 
 	@Override
 	public boolean isOwner(OfflinePlayer player, String claimID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(claimID));
-		return player.getUniqueId().toString().equals(claim.getOwnerUniqueId().toString());
+		final Claim claim = claimById(claimID);
+		return claim != null && claim.getOwnerUniqueId() != null && player.getUniqueId().toString().equals(claim.getOwnerUniqueId().toString());
 	}
 
 	@Override
 	public UUID getOwnerID(String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
+		final Claim claim = claimById(regionID);
 		return claim != null ? claim.getOwnerUniqueId() : null;
 	}
 
 	@Override
 	public String getClaimOwnerName(String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
-		return claim.getOwnerName();
+		final Claim claim = claimById(regionID);
+		return claim != null ? claim.getOwnerName() : null;
 	}
 
 	@Override
 	public boolean hasTrust(OfflinePlayer player, String regionID) {
-		return false;
+		final Claim claim = claimById(regionID);
+		return claim != null && claim.isUserTrusted(player.getUniqueId(), TrustTypes.ACCESSOR);
 	}
 
 	@Override
 	public boolean regionExist(String regionID) {
-		final Core gd = GriefDefender.getCore();
-		final Claim claim = gd.getClaim(UUID.fromString(regionID));
-
+		final Claim claim = claimById(regionID);
 		return claim != null && !claim.isWilderness();
+	}
+
+	private Claim claimById(String regionID) {
+		return GriefDefender.getCore().getClaim(UUID.fromString(regionID));
+	}
+
+	private Claim claimAt(Location location) {
+		final var claimManager = GriefDefender.getCore().getClaimManager(location.getWorld().getUID());
+		if (claimManager == null) return null;
+
+		final Vector3i vector = Vector3i.from(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+		return claimManager.getClaimAt(vector);
 	}
 
 	private void registerDeleteClaimEvent() {

@@ -12,10 +12,12 @@ public class RegionListener implements Listener {
 
 	@EventHandler(ignoreCancelled = true)
 	public void onPlayerEnterClaim(PlayerMoveEvent e) {
+		if (!e.hasExplicitlyChangedBlock()) return;
+
 		final Location locFrom = e.getFrom();
 		final Location locTo = e.getTo();
 		final Player player = e.getPlayer();
 
-		if (!locFrom.getBlock().equals(locTo.getBlock())) BfcPlugin.getBanManager().enforceBan(player, locTo, locFrom);
+		BfcPlugin.getBanManager().enforceBan(player, locTo, locFrom);
 	}
 }

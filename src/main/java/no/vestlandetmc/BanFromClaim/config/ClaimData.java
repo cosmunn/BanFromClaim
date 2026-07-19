@@ -1,10 +1,12 @@
 package no.vestlandetmc.BanFromClaim.config;
 
 import no.vestlandetmc.BanFromClaim.BfcPlugin;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -143,12 +145,16 @@ public class ClaimData {
 	}
 
 	public static void saveDatafile() {
-		try {
-			File file = new File(BfcPlugin.getPlugin().getDataFolder(), "data.dat");
-			BfcPlugin.getDataFile().save(file);
-		} catch (final IOException e) {
-			BfcPlugin.getPlugin().getLogger().severe(e.getMessage());
-		}
+		final File file = new File(BfcPlugin.getPlugin().getDataFolder(), "data.dat");
+		final String data = BfcPlugin.getDataFile().saveToString();
+
+		Bukkit.getScheduler().runTaskAsynchronously(BfcPlugin.getPlugin(), () -> {
+			try {
+				Files.writeString(file.toPath(), data);
+			} catch (final IOException e) {
+				BfcPlugin.getPlugin().getLogger().severe(e.getMessage());
+			}
+		});
 	}
 
 	public static void createSection() {

@@ -1,8 +1,6 @@
 package no.vestlandetmc.BanFromClaim.handler;
 
-import no.vestlandetmc.BanFromClaim.hooks.RegionHook;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.Player;
 import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.PluginManager;
@@ -27,10 +25,6 @@ public class Permissions {
 
 	public static final Permission USE = new Permission("bfc.use", "Give you access to user commands.", PermissionDefault.OP, childrenUse);
 	public static final Permission ADMIN = new Permission("bfc.admin", "Give you access to everything.", PermissionDefault.OP, childrenAdmin);
-
-	public static boolean canManageClaim(Player player, RegionHook region, String regionID) {
-		return player.hasPermission("bfc.admin") || region.isOwner(player, regionID) || region.isManager(player, regionID);
-	}
 
 	public static void register() {
 		final PluginManager pm = Bukkit.getPluginManager();

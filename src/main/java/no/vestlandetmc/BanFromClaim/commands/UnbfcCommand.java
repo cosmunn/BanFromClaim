@@ -42,7 +42,7 @@ public class UnbfcCommand implements BasicCommand {
 			return;
 		}
 
-		final boolean allowBan = Permissions.canManageClaim(player, region, regionID);
+		final boolean allowBan = player.hasPermission("bfc.admin") || region.isOwner(player, regionID) || region.isManager(player, regionID);
 
 		OfflinePlayer bPlayer = null;
 
@@ -52,19 +52,17 @@ public class UnbfcCommand implements BasicCommand {
 
 		} else {
 			final String claimOwner = region.getClaimOwnerName(regionID);
-			final ClaimData claimData = new ClaimData();
-			final List<String> bannedPlayers = claimData.bannedPlayers(regionID);
 
-			if (bannedPlayers != null) {
-				for (final String bp : bannedPlayers) {
+			if (listPlayers(regionID) != null) {
+				for (final String bp : listPlayers(regionID)) {
 					final OfflinePlayer bannedPlayer = Bukkit.getOfflinePlayer(UUID.fromString(bp));
 					final String bannedPlayerName = bannedPlayer.getName();
 
 					if (bannedPlayerName == null) {
-						claimData.setClaimData(regionID, bp, false);
+						setClaimData(regionID, bp, false);
 					} else if (bannedPlayerName.equalsIgnoreCase(args[0])) {
 						bPlayer = bannedPlayer;
-						if (claimData.setClaimData(regionID, bp, false)) {
+						if (setClaimData(regionID, bp, false)) {
 							MessageHandler.sendMessage(player, Messages.placeholders(Messages.UNBANNED, bannedPlayer.getName(), MessageHandler.compToString(player.displayName()), claimOwner));
 							if (bannedPlayer.isOnline()) {
 								MessageHandler.sendMessage(bannedPlayer.getPlayer(), Messages.placeholders(Messages.UNBANNED_TARGET, bannedPlayer.getName(), MessageHandler.compToString(player.displayName()), claimOwner));
@@ -94,5 +92,15 @@ public class UnbfcCommand implements BasicCommand {
 	@Override
 	public @Nullable String permission() {
 		return Permissions.UNBAN.getName();
+	}
+
+	private List<String> listPlayers(String claimID) {
+		final ClaimData claimData = new ClaimData();
+		return claimData.bannedPlayers(claimID);
+	}
+
+	private boolean setClaimData(String claimID, String bannedUUID, boolean add) {
+		final ClaimData claimData = new ClaimData();
+		return claimData.setClaimData(claimID, bannedUUID, add);
 	}
 }

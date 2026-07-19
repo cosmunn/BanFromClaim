@@ -28,7 +28,8 @@ public class ResidenceHook implements RegionHook, Listener {
 
 	@Override
 	public boolean isInsideRegion(Player player, String regionID) {
-		final ClaimedResidence region = residenceByName(regionID);
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
 		return region != null && region.containsLoc(player.getLocation());
 	}
 
@@ -62,53 +63,58 @@ public class ResidenceHook implements RegionHook, Listener {
 
 	@Override
 	public Location getGreaterBoundaryCorner(String regionID) {
-		final ClaimedResidence region = residenceByName(regionID);
-		return region != null ? region.getMainArea().getHighLocation() : null;
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
+		return region.getMainArea().getHighLocation();
 	}
 
 	@Override
 	public Location getLesserBoundaryCorner(String regionID) {
-		final ClaimedResidence region = residenceByName(regionID);
-		return region != null ? region.getMainArea().getLowLocation() : null;
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
+		return region.getMainArea().getLowLocation();
 	}
 
 	@Override
 	public int sizeRadius(String regionID) {
-		final ClaimedResidence region = residenceByName(regionID);
-		return region != null ? Math.max(region.getMainArea().getXSize(), region.getMainArea().getZSize()) : 0;
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
+		return Math.max(region.getMainArea().getXSize(), region.getMainArea().getZSize());
 	}
 
 	@Override
 	public boolean isOwner(OfflinePlayer player, String claimID) {
-		final ClaimedResidence region = residenceByName(claimID);
-		return region != null && region.isOwner(player.getUniqueId());
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(claimID);
+		return region.isOwner(player.getUniqueId());
 	}
 
 	@Override
 	public UUID getOwnerID(String regionID) {
-		final ClaimedResidence region = residenceByName(regionID);
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
 		return region != null ? region.getOwnerUUID() : null;
 	}
 
 	@Override
 	public String getClaimOwnerName(String regionID) {
-		final ClaimedResidence region = residenceByName(regionID);
-		return region != null ? region.getOwner() : null;
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
+		return region.getOwner();
 	}
 
 	@Override
 	public boolean hasTrust(OfflinePlayer player, String regionID) {
-		final ClaimedResidence region = residenceByName(regionID);
-		return region != null && region.isTrusted(player.getName());
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
+		return region.isTrusted(player.getName());
 	}
 
 	@Override
 	public boolean regionExist(String regionID) {
-		return residenceByName(regionID) != null;
-	}
-
-	private ClaimedResidence residenceByName(String regionID) {
-		return Residence.getInstance().getResidenceManagerAPI().getByName(regionID);
+		final ResidenceInterface res = Residence.getInstance().getResidenceManagerAPI();
+		final ClaimedResidence region = res.getByName(regionID);
+		return region != null;
 	}
 
 	@EventHandler

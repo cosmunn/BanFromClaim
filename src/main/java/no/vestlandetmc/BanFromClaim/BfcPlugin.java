@@ -2,6 +2,7 @@ package no.vestlandetmc.BanFromClaim;
 
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import lombok.Getter;
+import no.vestlandetmc.BanFromClaim.apiversions.VersionManager;
 import no.vestlandetmc.BanFromClaim.commands.*;
 import no.vestlandetmc.BanFromClaim.config.ClaimData;
 import no.vestlandetmc.BanFromClaim.config.Config;
@@ -13,7 +14,6 @@ import no.vestlandetmc.BanFromClaim.listener.CombatMode;
 import no.vestlandetmc.BanFromClaim.listener.PlayerListener;
 import no.vestlandetmc.BanFromClaim.listener.RegionListener;
 import no.vestlandetmc.BanFromClaim.schedulers.CombatScheduler;
-import no.vestlandetmc.BanFromClaim.schedulers.StillCheckScheduler;
 import no.vestlandetmc.BanFromClaim.utils.BanManager;
 import no.vestlandetmc.BanFromClaim.utils.UpdateNotification;
 import org.bstats.bukkit.Metrics;
@@ -33,6 +33,8 @@ public class BfcPlugin extends JavaPlugin {
 	@Getter
 	private static HookManager hookManager;
 	@Getter
+	private static VersionManager versionManager;
+	@Getter
 	private static FileConfiguration dataFile;
 	@Getter
 	private static BanManager banManager;
@@ -49,6 +51,7 @@ public class BfcPlugin extends JavaPlugin {
 
 		Config.initialize();
 		Permissions.register();
+		versionManager = new VersionManager();
 		hookManager = new HookManager();
 		banManager = new BanManager();
 
@@ -102,11 +105,6 @@ public class BfcPlugin extends JavaPlugin {
 		if (Config.COMBAT_ENABLED) {
 			this.getServer().getPluginManager().registerEvents(new CombatMode(), this);
 			new CombatScheduler().runTaskTimer(this, 0L, 20L);
-		}
-
-		if (Config.STILLCHECK_ENABLED) {
-			final long intervalTicks = Math.max(1L, Config.STILLCHECK_INTERVAL_SECONDS) * 20L;
-			new StillCheckScheduler().runTaskTimer(this, intervalTicks, intervalTicks);
 		}
 
 		new UpdateNotification("banfromclaim") {

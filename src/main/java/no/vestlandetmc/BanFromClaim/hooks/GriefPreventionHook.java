@@ -27,15 +27,13 @@ public class GriefPreventionHook implements RegionHook, Listener {
 
 	@Override
 	public boolean isInsideRegion(Player player, String regionID) {
-		final Claim claim = claimById(regionID);
-		return claim != null && claim.contains(player.getLocation(), true, false);
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		return claim.contains(player.getLocation(), true, false);
 	}
 
 	@Override
 	public boolean isManager(OfflinePlayer player, String regionID) {
-		final Claim claim = claimById(regionID);
-		if (claim == null) return false;
-
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
 		final Supplier<String> isManager = claim.checkPermission(player.getUniqueId(), ClaimPermission.Manage, null);
 		return isManager == null;
 	}
@@ -63,44 +61,47 @@ public class GriefPreventionHook implements RegionHook, Listener {
 
 	@Override
 	public Location getGreaterBoundaryCorner(String regionID) {
-		final Claim claim = claimById(regionID);
-		return claim != null ? claim.getGreaterBoundaryCorner() : null;
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		return claim.getGreaterBoundaryCorner();
 	}
 
 	@Override
 	public Location getLesserBoundaryCorner(String regionID) {
-		final Claim claim = claimById(regionID);
-		return claim != null ? claim.getLesserBoundaryCorner() : null;
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		return claim.getLesserBoundaryCorner();
 	}
 
 	@Override
 	public int sizeRadius(String regionID) {
-		final Claim claim = claimById(regionID);
-		return claim != null ? Math.max(claim.getHeight(), claim.getWidth()) : 0;
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		return Math.max(claim.getHeight(), claim.getWidth());
 	}
 
 	@Override
 	public boolean isOwner(OfflinePlayer player, String claimID) {
-		final Claim claim = claimById(claimID);
-		return claim != null && claim.getOwnerID() != null && player.getUniqueId().toString().equals(claim.getOwnerID().toString());
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(claimID));
+		if (claim == null) {
+			return false;
+		} else {
+			return player.getUniqueId().toString().equals(claim.getOwnerID().toString());
+		}
 	}
 
 	@Override
 	public UUID getOwnerID(String regionID) {
-		final Claim claim = claimById(regionID);
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
 		return claim != null ? claim.getOwnerID() : null;
 	}
 
 	@Override
 	public String getClaimOwnerName(String regionID) {
-		final Claim claim = claimById(regionID);
-		return claim != null ? claim.getOwnerName() : null;
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		return claim.getOwnerName();
 	}
 
 	@Override
 	public boolean hasTrust(OfflinePlayer player, String regionID) {
-		final Claim claim = claimById(regionID);
-		if (claim == null) return false;
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
 
 		for (ClaimPermission claimPermission : ClaimPermission.values()) {
 			if (claimPermission != ClaimPermission.Edit) {
@@ -115,11 +116,8 @@ public class GriefPreventionHook implements RegionHook, Listener {
 
 	@Override
 	public boolean regionExist(String regionID) {
-		return claimById(regionID) != null;
-	}
-
-	private Claim claimById(String regionID) {
-		return GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		return claim != null;
 	}
 
 	@EventHandler

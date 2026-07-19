@@ -11,14 +11,12 @@ public class Config extends ConfigHandler {
 	}
 
 	public static long
-			COMBAT_TIME,
-			STILLCHECK_INTERVAL_SECONDS;
+			COMBAT_TIME;
 
 	public static boolean
 			COMBAT_ENABLED,
 			TIMER_ENABLED,
-			KICKMODE,
-			STILLCHECK_ENABLED;
+			KICKMODE;
 
 	public static Location
 			SAFE_LOCATION;
@@ -36,7 +34,7 @@ public class Config extends ConfigHandler {
 			locX = getDouble("teleport.safelocation.x");
 			locY = getDouble("teleport.safelocation.y");
 			locZ = getDouble("teleport.safelocation.z");
-			yaw = (float) getDouble("teleport.safelocation.yaw");
+			yaw = getInt("teleport.safelocation.yaw");
 			worldName = getString("teleport.safelocation.world");
 			world = Bukkit.getWorld(worldName);
 
@@ -50,8 +48,6 @@ public class Config extends ConfigHandler {
 		COMBAT_ENABLED = getBoolean("combatmode.enabled");
 		TIMER_ENABLED = getBoolean("combatmode.timer-enabled");
 		KICKMODE = getBoolean("kickmode");
-		STILLCHECK_ENABLED = getBoolean("stillcheck.enabled");
-		STILLCHECK_INTERVAL_SECONDS = getLong("stillcheck.interval-seconds");
 
 	}
 

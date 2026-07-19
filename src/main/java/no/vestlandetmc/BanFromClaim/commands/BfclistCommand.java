@@ -53,7 +53,7 @@ public class BfclistCommand implements BasicCommand {
 			return;
 		}
 
-		boolean allowBan = Permissions.canManageClaim(player, region, regionID);
+		boolean allowBan = player.hasPermission("bfc.admin") || region.isOwner(player, regionID) || region.isManager(player, regionID);
 
 		int totalPage;
 
@@ -67,13 +67,11 @@ public class BfclistCommand implements BasicCommand {
 				return;
 			}
 
-			final List<String> bannedPlayers = claimData.bannedPlayers(regionID);
-
-			if (bannedPlayers == null) {
+			if (listPlayers(regionID) == null) {
 				MessageHandler.sendMessage(player, Messages.placeholders(Messages.LIST_EMPTY, null, MessageHandler.compToString(player.displayName()), region.getClaimOwnerName(regionID)));
 			} else {
-				totalPage = bannedPlayers.size() / 5 + 1;
-				for (int i = 0; i < bannedPlayers.size(); i++) {
+				totalPage = listPlayers(regionID).size() / 5 + 1;
+				for (int i = 0; i < listPlayers(regionID).toArray().length; i++) {
 					if (this.number > totalPage || this.number == 0) {
 						this.countTo = 5 * totalPage;
 						this.countFrom = 5 * totalPage - 5;
@@ -81,7 +79,7 @@ public class BfclistCommand implements BasicCommand {
 					}
 
 					if (i >= this.countFrom) {
-						final String bp = bannedPlayers.get(i);
+						final String bp = (String) listPlayers(regionID).toArray()[i];
 						final OfflinePlayer bannedPlayer = Bukkit.getOfflinePlayer(UUID.fromString(bp));
 						final String bannedPlayerName = bannedPlayer.getName() == null ? bp : bannedPlayer.getName();
 						MessageHandler.sendMessage(player, "&6" + bannedPlayerName);
@@ -115,6 +113,11 @@ public class BfclistCommand implements BasicCommand {
 	@Override
 	public @Nullable String permission() {
 		return Permissions.LIST.getName();
+	}
+
+	private List<String> listPlayers(String claimID) {
+		final ClaimData claimData = new ClaimData();
+		return claimData.bannedPlayers(claimID);
 	}
 
 	private boolean isInt(String str) {

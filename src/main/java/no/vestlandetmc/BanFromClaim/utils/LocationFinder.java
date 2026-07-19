@@ -1,28 +1,16 @@
 package no.vestlandetmc.BanFromClaim.utils;
 
 import no.vestlandetmc.BanFromClaim.BfcPlugin;
-import no.vestlandetmc.BanFromClaim.config.Config;
 import no.vestlandetmc.BanFromClaim.handler.CallbackReturnLocation;
 import no.vestlandetmc.BanFromClaim.hooks.RegionHook;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Player;
 
 import java.util.UUID;
 
 public class LocationFinder {
-
-	public static void teleportToSafeLocation(Player player, Location foundLocation) {
-		if (foundLocation != null) {
-			player.teleport(foundLocation);
-		} else if (Config.SAFE_LOCATION != null) {
-			player.teleport(Config.SAFE_LOCATION);
-		} else {
-			player.teleport(player.getWorld().getSpawnLocation());
-		}
-	}
 
 	private final Location circumferenceCenter;
 	private final UUID circumferenceWorldUUID;

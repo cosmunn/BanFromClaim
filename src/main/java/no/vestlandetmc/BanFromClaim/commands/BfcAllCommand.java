@@ -8,7 +8,7 @@ import no.vestlandetmc.BanFromClaim.config.Messages;
 import no.vestlandetmc.BanFromClaim.handler.MessageHandler;
 import no.vestlandetmc.BanFromClaim.handler.Permissions;
 import no.vestlandetmc.BanFromClaim.hooks.RegionHook;
-import no.vestlandetmc.BanFromClaim.utils.PlayerNameSuggestions;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NullMarked;
@@ -35,7 +35,7 @@ public class BfcAllCommand implements BasicCommand {
 			return;
 		}
 
-		final boolean allowBan = Permissions.canManageClaim(player, region, regionID);
+		final boolean allowBan = player.hasPermission("bfc.admin") || region.isOwner(player, regionID) || region.isManager(player, regionID);
 
 		if (allowBan) {
 			claimData.banAll(regionID);
@@ -53,7 +53,10 @@ public class BfcAllCommand implements BasicCommand {
 
 	@Override
 	public Collection<String> suggest(CommandSourceStack commandSourceStack, String[] args) {
-		return PlayerNameSuggestions.onlinePlayerNames(args);
+		return Bukkit.getOnlinePlayers().stream()
+				.map(Player::getName)
+				.filter(name -> name.toLowerCase().startsWith(args[args.length - 1].toLowerCase()))
+				.toList();
 	}
 
 	@Override

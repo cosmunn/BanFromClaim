@@ -18,133 +18,96 @@ import java.util.UUID;
 
 public class BanManager {
 
+	private final ClaimData claimData = new ClaimData();
+
 	public void enforceBan(Player player, Location locTo, Location locFrom) {
-		final ClaimData claimData = new ClaimData();
+		final Player passenger = PlayerRidePlayer.getPassenger(player);
+		final boolean playerCanBypass = canBypass(player);
+
+		if (playerCanBypass && passenger == null) return;
+
+		final boolean checkPlayer = !playerCanBypass && ClaimData.mightPlayerBeBanned(player.getUniqueId());
+		final boolean checkPassenger = passenger != null && !canBypass(passenger)
+				&& (ClaimData.mightPlayerBeBanned(passenger.getUniqueId()) || ClaimData.mightPlayerBeBanned(player.getUniqueId()));
+		if (!checkPlayer && !checkPassenger) return;
+
 		final RegionHook regionHook = BfcPlugin.getHookManager().getActiveRegionHook();
 		final String regionID = regionHook.getRegionID(locTo);
-		final ParticleHandler ph = new ParticleHandler(locTo);
-
 		if (regionID == null) return;
+
+		final boolean allBanned = claimData.isAllBanned(regionID);
+		final boolean playerBannedInClaim = allBanned || claimData.isPlayerBanned(regionID, player.getUniqueId());
+
+		if (checkPassenger
+				&& (playerBannedInClaim || claimData.isPlayerBanned(regionID, passenger.getUniqueId()))
+				&& !regionHook.hasTrust(passenger, regionID)) {
+			passenger.teleport(player.getLocation().add(0, 4, 0));
+		}
+
+		if (!checkPlayer || !playerBannedInClaim) return;
+		if (regionHook.hasTrust(player, regionID)) return;
 
 		final UUID ownerUUID = regionHook.getOwnerID(regionID);
 		if (ownerUUID == null) return;
 
-		final Player target = PlayerRidePlayer.getPassenger(player);
-		boolean hasAttacked = false;
-
-		if (target != null && !regionHook.hasTrust(target, regionID) && !canBypass(target)
-				&& (claimData.isAllBanned(regionID) || isPlayerBanned(target, regionID) || isPlayerBanned(player, regionID))) {
-			target.teleport(player.getLocation().add(0, 4, 0));
+		if (Config.COMBAT_ENABLED
+				&& CombatMode.attackerContains(player.getUniqueId())
+				&& CombatMode.getAttacker(player.getUniqueId()).equals(ownerUUID)) {
+			return;
 		}
 
-		if (CombatMode.attackerContains(player.getUniqueId()))
-			hasAttacked = CombatMode.getAttacker(player.getUniqueId()).equals(ownerUUID);
+		final String regionIdFrom = regionHook.getRegionID(locFrom);
 
-		if (canBypass(player)) return;
-		if (regionHook.hasTrust(player, regionID)) return;
-
-		if ((claimData.isAllBanned(regionID) || isPlayerBanned(player, regionID)) && !hasAttacked) {
-			final String regionIdFrom = regionHook.getRegionID(locFrom);
-
-			if (regionIdFrom != null && regionIdFrom.equals(regionID)) {
-				if (isPlayerBanned(player, regionID) || claimData.isAllBanned(regionID)) {
-					final int sizeRadius = regionHook.sizeRadius(regionID);
-					final Location greaterBoundaryCorner = regionHook.getGreaterBoundaryCorner(regionID);
-					final Location lesserBoundaryCorner = regionHook.getLesserBoundaryCorner(regionID);
-
-					final LocationFinder lf = new LocationFinder(greaterBoundaryCorner, lesserBoundaryCorner, player.getWorld().getUID(), sizeRadius);
-					Bukkit.getScheduler().runTaskAsynchronously(BfcPlugin.getPlugin(), () -> lf.IterateCircumferences(randomCircumferenceRadiusLoc -> {
-						if (randomCircumferenceRadiusLoc == null) {
-							if (Config.SAFE_LOCATION == null) {
-								player.teleport(player.getWorld().getSpawnLocation());
-							} else {
-								player.teleport(Config.SAFE_LOCATION);
-							}
-						} else {
-							player.teleport(randomCircumferenceRadiusLoc);
-						}
-
-					}));
-
-				} else {
-					final Location tpLoc = player.getLocation().add(locFrom.toVector().subtract(locTo.toVector()).normalize().multiply(3));
-
-					if (tpLoc.getBlock().getType().equals(Material.AIR)) {
-						player.teleport(tpLoc);
-					} else {
-						final Location safeLoc = tpLoc.getWorld().getHighestBlockAt(tpLoc).getLocation().add(0D, 1D, 0D);
-						player.teleport(safeLoc);
-					}
-
-					ph.drawCircle(1, locTo.getBlockX() == locFrom.getBlockX());
-				}
-
+		if (regionIdFrom != null && regionIdFrom.equals(regionID)) {
+			teleportOutOfClaim(player, regionHook, regionID);
+		} else {
+			final Location tpLoc = player.getLocation().add(locFrom.toVector().subtract(locTo.toVector()).normalize().multiply(3));
+			if (tpLoc.getBlock().getType().equals(Material.AIR)) {
+				player.teleport(tpLoc);
 			} else {
-				final Location tpLoc = player.getLocation().add(locFrom.toVector().subtract(locTo.toVector()).normalize().multiply(3));
-				if (tpLoc.getBlock().getType().equals(Material.AIR)) {
-					player.teleport(tpLoc);
-				} else {
-					final Location safeLoc = tpLoc.getWorld().getHighestBlockAt(tpLoc).getLocation().add(0D, 1D, 0D);
-					player.teleport(safeLoc);
-				}
-
-				ph.drawCircle(1, locTo.getBlockX() == locFrom.getBlockX());
+				final Location safeLoc = tpLoc.getWorld().getHighestBlockAt(tpLoc).getLocation().add(0D, 1D, 0D);
+				player.teleport(safeLoc);
 			}
 
-			if (!MessageHandler.spamMessageClaim.contains(player.getUniqueId().toString())) {
-				MessageHandler.sendTitle(player, Messages.TITLE_MESSAGE, Messages.SUBTITLE_MESSAGE);
-				MessageHandler.spamMessageClaim.add(player.getUniqueId().toString());
+			new ParticleHandler(locTo).drawCircle(1, locTo.getBlockX() == locFrom.getBlockX());
+		}
 
-				Bukkit.getScheduler().runTaskLater(BfcPlugin.getPlugin(), () -> MessageHandler.spamMessageClaim.remove(player.getUniqueId().toString()), 5L * 20L);
-			}
+		if (!MessageHandler.spamMessageClaim.contains(player.getUniqueId())) {
+			MessageHandler.sendTitle(player, Messages.TITLE_MESSAGE, Messages.SUBTITLE_MESSAGE);
+			MessageHandler.spamMessageClaim.add(player.getUniqueId());
+
+			Bukkit.getScheduler().runTaskLater(BfcPlugin.getPlugin(), () -> MessageHandler.spamMessageClaim.remove(player.getUniqueId()), 5L * 20L);
 		}
 	}
 
 	public void kickPlayer(Player player, Location locTo) {
-		final ClaimData claimData = new ClaimData();
+		if (canBypass(player)) return;
+		if (!ClaimData.mightPlayerBeBanned(player.getUniqueId())) return;
+
 		final RegionHook regionHook = BfcPlugin.getHookManager().getActiveRegionHook();
 		final String regionID = regionHook.getRegionID(locTo);
-
 		if (regionID == null) return;
-		if (canBypass(player)) return;
 
-		if ((claimData.isAllBanned(regionID) || isPlayerBanned(player, regionID)) && !regionHook.hasTrust(player, regionID)) {
-			final int sizeRadius = regionHook.sizeRadius(regionID);
-			final Location greaterBoundaryCorner = regionHook.getGreaterBoundaryCorner(regionID);
-			final Location lesserBoundaryCorner = regionHook.getLesserBoundaryCorner(regionID);
-
-			final LocationFinder lf = new LocationFinder(greaterBoundaryCorner, lesserBoundaryCorner, player.getWorld().getUID(), sizeRadius);
-			Bukkit.getScheduler().runTaskAsynchronously(BfcPlugin.getPlugin(), () -> lf.IterateCircumferences(randomCircumferenceRadiusLoc -> {
-				if (randomCircumferenceRadiusLoc == null) {
-					if (Config.SAFE_LOCATION == null) player.teleport(player.getWorld().getSpawnLocation());
-					else player.teleport(Config.SAFE_LOCATION);
-				} else {
-					player.teleport(randomCircumferenceRadiusLoc);
-				}
-			}));
+		if ((claimData.isAllBanned(regionID) || claimData.isPlayerBanned(regionID, player.getUniqueId()))
+				&& !regionHook.hasTrust(player, regionID)) {
+			teleportOutOfClaim(player, regionHook, regionID);
 		}
 	}
 
-	public void banPlayer(Player player) {
+	private void teleportOutOfClaim(Player player, RegionHook regionHook, String regionID) {
+		final Location greaterBoundaryCorner = regionHook.getGreaterBoundaryCorner(regionID);
+		final Location lesserBoundaryCorner = regionHook.getLesserBoundaryCorner(regionID);
 
+		if (greaterBoundaryCorner == null || lesserBoundaryCorner == null) {
+			LocationFinder.teleportToSafeLocation(player, null);
+		} else {
+			final int sizeRadius = regionHook.sizeRadius(regionID);
+			final LocationFinder lf = new LocationFinder(greaterBoundaryCorner, lesserBoundaryCorner, player.getWorld().getUID(), sizeRadius);
+			Bukkit.getScheduler().runTask(BfcPlugin.getPlugin(), () -> lf.IterateCircumferences(randomCircumferenceRadiusLoc -> LocationFinder.teleportToSafeLocation(player, randomCircumferenceRadiusLoc)));
+		}
 	}
 
 	private boolean canBypass(Player player) {
-		return player.hasPermission("bfc.bypass") || player.getGameMode().equals(GameMode.SPECTATOR);
-	}
-
-	private boolean isPlayerBanned(Player player, String claimID) {
-		final ClaimData claimData = new ClaimData();
-		if (claimData.checkClaim(claimID)) {
-			if (claimData.bannedPlayers(claimID) != null) {
-				for (final String bp : claimData.bannedPlayers(claimID)) {
-					if (bp.equals(player.getUniqueId().toString())) {
-						return true;
-					}
-				}
-			}
-		}
-
-		return false;
+		return player.getGameMode() == GameMode.SPECTATOR || player.hasPermission("bfc.bypass");
 	}
 }

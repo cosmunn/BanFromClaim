@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
@@ -41,6 +42,11 @@ public class PlayerListener implements Listener {
 		final Player player = e.getPlayer();
 		Location loc = e.getRespawnLocation();
 		BfcPlugin.getBanManager().kickPlayer(player, loc);
+	}
+
+	@EventHandler
+	public void playerQuit(PlayerQuitEvent e) {
+		RegionListener.clearPlayer(e.getPlayer().getUniqueId());
 	}
 
 }

@@ -1,11 +1,9 @@
 package no.vestlandetmc.BanFromClaim.config;
 
-import lombok.Setter;
 import no.vestlandetmc.BanFromClaim.BfcPlugin;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jspecify.annotations.NonNull;
 
 import java.io.File;
 import java.io.IOException;
@@ -22,8 +20,6 @@ public class ConfigHandler extends YamlConfiguration {
 
 	private final File file;
 	private final YamlConfiguration defaults;
-	@Setter
-	private String pathPrefix;
 
 	public ConfigHandler(String fileName) {
 		this(fileName, true);
@@ -89,22 +85,7 @@ public class ConfigHandler extends YamlConfiguration {
 			}
 		}
 
-		final String m = new Throwable().getStackTrace()[1].getMethodName();
-
-		if (defaults == null && pathPrefix != null && !m.equals("getConfigurationSection") && !m.equals("get"))
-			path = pathPrefix + "." + path;
-
 		return super.get(path, null);
-	}
-
-	@Override
-	public void set(@NonNull String path, Object value) {
-		final String m = new Throwable().getStackTrace()[1].getMethodName();
-
-		if (defaults == null && pathPrefix != null && !m.equals("getConfigurationSection") && !m.equals("get"))
-			path = pathPrefix + "." + path;
-
-		super.set(path, value);
 	}
 
 	private File extract(String path) {

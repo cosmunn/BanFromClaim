@@ -4,11 +4,9 @@ import me.ryanhamshire.GriefPrevention.Claim;
 import me.ryanhamshire.GriefPrevention.ClaimPermission;
 import me.ryanhamshire.GriefPrevention.GriefPrevention;
 import me.ryanhamshire.GriefPrevention.events.ClaimDeletedEvent;
-import no.vestlandetmc.BanFromClaim.BfcPlugin;
 import no.vestlandetmc.BanFromClaim.config.ClaimData;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -27,13 +25,15 @@ public class GriefPreventionHook implements RegionHook, Listener {
 
 	@Override
 	public boolean isInsideRegion(Player player, String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
-		return claim.contains(player.getLocation(), true, false);
+		final Claim claim = claimById(regionID);
+		return claim != null && claim.contains(player.getLocation(), true, false);
 	}
 
 	@Override
 	public boolean isManager(OfflinePlayer player, String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		final Claim claim = claimById(regionID);
+		if (claim == null) return false;
+
 		final Supplier<String> isManager = claim.checkPermission(player.getUniqueId(), ClaimPermission.Manage, null);
 		return isManager == null;
 	}
@@ -61,47 +61,43 @@ public class GriefPreventionHook implements RegionHook, Listener {
 
 	@Override
 	public Location getGreaterBoundaryCorner(String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
-		return claim.getGreaterBoundaryCorner();
+		final Claim claim = claimById(regionID);
+		return claim != null ? claim.getGreaterBoundaryCorner() : null;
 	}
 
 	@Override
 	public Location getLesserBoundaryCorner(String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
-		return claim.getLesserBoundaryCorner();
+		final Claim claim = claimById(regionID);
+		return claim != null ? claim.getLesserBoundaryCorner() : null;
 	}
 
 	@Override
 	public int sizeRadius(String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
-		return Math.max(claim.getHeight(), claim.getWidth());
+		final Claim claim = claimById(regionID);
+		return claim != null ? Math.max(claim.getHeight(), claim.getWidth()) : 0;
 	}
 
 	@Override
 	public boolean isOwner(OfflinePlayer player, String claimID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(claimID));
-		if (claim == null) {
-			return false;
-		} else {
-			return player.getUniqueId().toString().equals(claim.getOwnerID().toString());
-		}
+		final Claim claim = claimById(claimID);
+		return claim != null && claim.getOwnerID() != null && player.getUniqueId().toString().equals(claim.getOwnerID().toString());
 	}
 
 	@Override
 	public UUID getOwnerID(String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		final Claim claim = claimById(regionID);
 		return claim != null ? claim.getOwnerID() : null;
 	}
 
 	@Override
 	public String getClaimOwnerName(String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
-		return claim.getOwnerName();
+		final Claim claim = claimById(regionID);
+		return claim != null ? claim.getOwnerName() : null;
 	}
 
 	@Override
 	public boolean hasTrust(OfflinePlayer player, String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
+		final Claim claim = claimById(regionID);
 		if (claim == null) return false;
 
 		for (ClaimPermission claimPermission : ClaimPermission.values()) {
@@ -115,28 +111,15 @@ public class GriefPreventionHook implements RegionHook, Listener {
 
 	@Override
 	public boolean regionExist(String regionID) {
-		final Claim claim = GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
-		return claim != null;
+		return claimById(regionID) != null;
+	}
+
+	private Claim claimById(String regionID) {
+		return GriefPrevention.instance.dataStore.getClaim(Long.parseLong(regionID));
 	}
 
 	@EventHandler
 	public void deleteClaim(ClaimDeletedEvent e) {
-		final FileConfiguration data = BfcPlugin.getDataFile();
-		boolean dataChange = false;
-
-		if (data.contains("bfc_claim_data." + e.getClaim().getID())) {
-			data.set("bfc_claim_data." + e.getClaim().getID(), null);
-			dataChange = true;
-		}
-
-		if (data.contains("claims-ban-all." + e.getClaim().getID())) {
-			data.set("claims-ban-all." + e.getClaim().getID(), null);
-			dataChange = true;
-		}
-
-		if (dataChange) {
-			ClaimData.saveDatafile();
-		}
-
+		ClaimData.deleteClaim(String.valueOf(e.getClaim().getID()));
 	}
 }

@@ -18,7 +18,7 @@ public abstract class UpdateNotification extends BukkitRunnable {
 	@Getter
 	private static String projectSlug;
 	@Getter
-	private static String latestVersion = "";
+	private static String latestVersion = null;
 
 	public UpdateNotification(String slug) {
 		UpdateNotification.projectSlug = slug;
@@ -29,7 +29,7 @@ public abstract class UpdateNotification extends BukkitRunnable {
 		try {
 			URI uri = new URI("https://api.modrinth.com/v2/project/" + projectSlug + "/version");
 			URLConnection con = uri.toURL().openConnection();
-			con.setRequestProperty("User-Agent", "YourPluginName/1.0");
+			con.setRequestProperty("User-Agent", "BanFromClaim/1.0");
 
 			try (BufferedReader reader = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
 				JsonElement element = JsonParser.parseReader(reader);
@@ -61,7 +61,7 @@ public abstract class UpdateNotification extends BukkitRunnable {
 	public abstract void onUpdateAvailable();
 
 	public static boolean isUpdateAvailable() {
-		return !latestVersion.equals(BfcPlugin.getPlugin().getPluginMeta().getVersion());
+		return latestVersion != null && !latestVersion.equals(BfcPlugin.getPlugin().getPluginMeta().getVersion());
 	}
 
 	public static String getCurrentVersion() {

@@ -1,6 +1,5 @@
 package no.vestlandetmc.BanFromClaim.handler;
 
-import no.vestlandetmc.BanFromClaim.BfcPlugin;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -15,7 +14,7 @@ public class ParticleHandler {
 	}
 
 	public void drawCircle(float radius, boolean isX) {
-		final Particle dustParticle = BfcPlugin.getVersionManager().getVersionHandler().getParticle();
+		final Particle dustParticle = Particle.DUST;
 		final DustOptions dust = new DustOptions(Color.fromRGB(100, 0, 0), 0.5F);
 
 		if (isX) {

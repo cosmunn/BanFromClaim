@@ -3,3 +3,9 @@ combatmode:
   time: 15
   timer-enabled: true
 kickmode: true
+stillcheck:
+  enabled: true
+  interval-seconds: 5
+movecheck:
+  interval-ms: 150
+  ignore-y-only: false

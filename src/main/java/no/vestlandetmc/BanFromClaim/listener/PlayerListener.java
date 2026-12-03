@@ -46,7 +46,9 @@ public class PlayerListener implements Listener {
 
 	@EventHandler
 	public void playerQuit(PlayerQuitEvent e) {
-		RegionListener.clearPlayer(e.getPlayer().getUniqueId());
+		final var uuid = e.getPlayer().getUniqueId();
+		RegionListener.clearPlayer(uuid);
+		BfcPlugin.getBanManager().clearPendingTeleport(uuid);
 	}
 
 }

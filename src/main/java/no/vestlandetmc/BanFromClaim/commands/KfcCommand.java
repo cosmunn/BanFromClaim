@@ -72,8 +72,10 @@ public class KfcCommand implements BasicCommand {
 			if (region.isInsideRegion(kickedPlayer, regionID)) {
 				final Location bannedLoc = kickedPlayer.getLocation();
 				final CallbackReturnLocation onLocationFound = randomCircumferenceRadiusLoc -> {
-					LocationFinder.teleportToSafeLocation(kickedPlayer, randomCircumferenceRadiusLoc);
-					MessageHandler.sendMessage(kickedPlayer, Messages.placeholders(Messages.KICKED_TARGET, kickedPlayer.getName(), MessageHandler.compToString(player.displayName()), claimOwner));
+					if (kickedPlayer.isOnline()) {
+						LocationFinder.teleportToSafeLocation(kickedPlayer, randomCircumferenceRadiusLoc);
+						MessageHandler.sendMessage(kickedPlayer, Messages.placeholders(Messages.KICKED_TARGET, kickedPlayer.getName(), MessageHandler.compToString(player.displayName()), claimOwner));
+					}
 				};
 
 				if (greaterCorner == null || lesserCorner == null) {
@@ -82,7 +84,7 @@ public class KfcCommand implements BasicCommand {
 					final int sizeRadius = region.sizeRadius(regionID);
 					final LocationFinder lf = new LocationFinder(greaterCorner, lesserCorner, bannedLoc.getWorld().getUID(), sizeRadius);
 
-					Bukkit.getScheduler().runTask(BfcPlugin.getPlugin(), () -> lf.IterateCircumferences(onLocationFound));
+					lf.IterateCircumferences(onLocationFound);
 				}
 			}
 		}

@@ -12,13 +12,18 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BanManager {
 
 	private final ClaimData claimData = new ClaimData();
+	private final Set<UUID> pendingTeleports = ConcurrentHashMap.newKeySet();
 
 	public void enforceBan(Player player, Location locTo, Location locFrom) {
 		final Player passenger = PlayerRidePlayer.getPassenger(player);
@@ -41,7 +46,7 @@ public class BanManager {
 		if (checkPassenger
 				&& (playerBannedInClaim || claimData.isPlayerBanned(regionID, passenger.getUniqueId()))
 				&& !regionHook.hasTrust(passenger, regionID)) {
-			passenger.teleport(player.getLocation().add(0, 4, 0));
+			passenger.teleportAsync(player.getLocation().add(0, 4, 0));
 		}
 
 		if (!checkPlayer || !playerBannedInClaim) return;
@@ -61,15 +66,25 @@ public class BanManager {
 		if (regionIdFrom != null && regionIdFrom.equals(regionID)) {
 			teleportOutOfClaim(player, regionHook, regionID);
 		} else {
-			final Location tpLoc = player.getLocation().add(locFrom.toVector().subtract(locTo.toVector()).normalize().multiply(3));
-			if (tpLoc.getBlock().getType().equals(Material.AIR)) {
-				player.teleport(tpLoc);
+			final Vector push = locFrom.toVector().subtract(locTo.toVector());
+			if (push.lengthSquared() == 0) {
+				teleportOutOfClaim(player, regionHook, regionID);
 			} else {
-				final Location safeLoc = tpLoc.getWorld().getHighestBlockAt(tpLoc).getLocation().add(0D, 1D, 0D);
-				player.teleport(safeLoc);
+				final Location tpLoc = player.getLocation().add(push.normalize().multiply(3));
+				if (tpLoc.getWorld().isChunkLoaded(tpLoc.getBlockX() >> 4, tpLoc.getBlockZ() >> 4)) {
+					if (tpLoc.getBlock().getType().equals(Material.AIR)) {
+						player.teleportAsync(tpLoc);
+					} else if (tpLoc.getWorld().getEnvironment() == World.Environment.NETHER) {
+						player.teleportAsync(locFrom);
+					} else {
+						final Location safeLoc = tpLoc.getWorld().getHighestBlockAt(tpLoc).getLocation().add(0D, 1D, 0D);
+						player.teleportAsync(safeLoc);
+					}
+					new ParticleHandler(locTo).drawCircle(1, locTo.getBlockX() == locFrom.getBlockX());
+				} else {
+					teleportOutOfClaim(player, regionHook, regionID);
+				}
 			}
-
-			new ParticleHandler(locTo).drawCircle(1, locTo.getBlockX() == locFrom.getBlockX());
 		}
 
 		if (!MessageHandler.spamMessageClaim.contains(player.getUniqueId())) {
@@ -94,16 +109,27 @@ public class BanManager {
 		}
 	}
 
+	public void clearPendingTeleport(UUID uuid) {
+		pendingTeleports.remove(uuid);
+	}
+
 	private void teleportOutOfClaim(Player player, RegionHook regionHook, String regionID) {
+		final UUID uuid = player.getUniqueId();
+		if (!pendingTeleports.add(uuid)) return;
+
 		final Location greaterBoundaryCorner = regionHook.getGreaterBoundaryCorner(regionID);
 		final Location lesserBoundaryCorner = regionHook.getLesserBoundaryCorner(regionID);
 
 		if (greaterBoundaryCorner == null || lesserBoundaryCorner == null) {
+			pendingTeleports.remove(uuid);
 			LocationFinder.teleportToSafeLocation(player, null);
 		} else {
 			final int sizeRadius = regionHook.sizeRadius(regionID);
 			final LocationFinder lf = new LocationFinder(greaterBoundaryCorner, lesserBoundaryCorner, player.getWorld().getUID(), sizeRadius);
-			Bukkit.getScheduler().runTask(BfcPlugin.getPlugin(), () -> lf.IterateCircumferences(randomCircumferenceRadiusLoc -> LocationFinder.teleportToSafeLocation(player, randomCircumferenceRadiusLoc)));
+			lf.IterateCircumferences(randomCircumferenceRadiusLoc -> {
+				pendingTeleports.remove(uuid);
+				LocationFinder.teleportToSafeLocation(player, randomCircumferenceRadiusLoc);
+			});
 		}
 	}
 

@@ -76,8 +76,11 @@ public class BfcCommand implements BasicCommand {
 					if (region.isInsideRegion(bannedPlayer.getPlayer(), regionID)) {
 						final Location bannedLoc = bannedPlayer.getPlayer().getLocation();
 						final CallbackReturnLocation onLocationFound = randomCircumferenceRadiusLoc -> {
-							LocationFinder.teleportToSafeLocation(bannedPlayer.getPlayer(), randomCircumferenceRadiusLoc);
-							MessageHandler.sendMessage(bannedPlayer.getPlayer(), Messages.placeholders(Messages.BANNED_TARGET, bannedPlayer.getName(), MessageHandler.compToString(player.displayName()), claimOwner));
+							final Player target = bannedPlayer.getPlayer();
+							if (target != null && target.isOnline()) {
+								LocationFinder.teleportToSafeLocation(target, randomCircumferenceRadiusLoc);
+								MessageHandler.sendMessage(target, Messages.placeholders(Messages.BANNED_TARGET, bannedPlayer.getName(), MessageHandler.compToString(player.displayName()), claimOwner));
+							}
 						};
 
 						if (greaterCorner == null || lesserCorner == null) {
@@ -86,7 +89,7 @@ public class BfcCommand implements BasicCommand {
 							final int sizeRadius = region.sizeRadius(regionID);
 							final LocationFinder lf = new LocationFinder(greaterCorner, lesserCorner, bannedLoc.getWorld().getUID(), sizeRadius);
 
-							Bukkit.getScheduler().runTask(BfcPlugin.getPlugin(), () -> lf.IterateCircumferences(onLocationFound));
+							lf.IterateCircumferences(onLocationFound);
 						}
 					}
 				}
